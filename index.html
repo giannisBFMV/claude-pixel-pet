@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-mood="working">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claude Pixel Pet: Windows desktop companion for Claude Code</title>
 <meta name="description" content="A lightweight Windows desktop pet that shows your Claude Code activity and usage limits at a glance. A single Rust executable. Install with npx claude-pixel-pet.">
 <link rel="canonical" href="https://pixelpet.dev/">
-<meta name="theme-color" content="#14100e">
+<meta name="theme-color" content="#ffc933">
 <!-- Google Search Console ownership verification -->
 <meta name="google-site-verification" content="msgQ7EwebItjxnW0RMfv4fg0ujDL2aDPuT8nVnZW8-M">
 <meta property="og:type" content="website">
@@ -29,7 +29,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Silkscreen&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&family=Unbounded:wght@500;800&family=JetBrains+Mono&display=swap">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -51,510 +51,291 @@
 }
 </script>
 <style>
-:root{
-  --bg:#110d0b; --bg2:#1a1411; --gif:#28201c;
-  --text:#f3ebe6; --muted:#b3a39a; --dim:#8a7a71;
-  --line:rgba(255,236,224,.09); --line2:rgba(255,236,224,.16);
-  --glass:rgba(255,244,236,.035); --glass2:rgba(255,244,236,.06);
-  --accent:#d97757; --accent2:#ec8a62; --gold:#f5c542; --blue:#3f7fbf;
-  --radius:18px;
-  --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
-  --pixel:"Silkscreen",var(--mono);
+:root{--bg:#ffc933;--ink:#1c120e;--soft:#1c120e1f;color-scheme:light}
+[data-mood=idle]{--bg:#8ed8c4}[data-mood=working]{--bg:#ffc933}
+[data-mood=sleeping]{--bg:#1f2a78;--ink:#fff;--soft:#ffffff2b}
+[data-mood=scream]{--bg:#d5ff3f}[data-mood=rip]{--bg:#b9a6e6}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;background:var(--bg);transition:background-color .7s}
+body{margin:0;color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;transition:color .4s}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+h1,h2,h3,.big{font-family:Unbounded,"Arial Black",sans-serif;font-weight:800;line-height:1.04;letter-spacing:-.035em;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,5.7vw,88px)}h2{font-size:clamp(30px,4.200vw,60px)}h3{font-size:19px;letter-spacing:-.02em}
+a{color:inherit;text-underline-offset:3px}p{margin:0}button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.pad{padding-inline:max(20px,4vw)}
+.top{position:relative;z-index:3;display:flex;align-items:center;gap:6px 26px;flex-wrap:wrap;padding-block:18px;font-weight:700}
+.top a{text-decoration:none;padding:8px 0}.top a:hover{text-decoration:underline}.top .b{margin-right:auto;font-family:Unbounded,sans-serif;font-size:16px;letter-spacing:-.02em}
+.top button,.pill{border:2px solid var(--ink);background:none;border-radius:99px;padding:8px 18px;min-height:44px;font-weight:700}
+.top button:hover,.pill:not([aria-checked=true],[aria-pressed=true]):hover{background:var(--soft)}
+main>section{position:relative;z-index:1}
+.hero{min-height:calc(100svh - 84px);display:grid;grid-template:1fr auto/minmax(0,1.02fr) minmax(0,1fr);gap:10px 2vw;padding-bottom:26px}
+.hero .say{align-self:center;display:grid;gap:24px;max-width:760px}
+.say>p{max-width:34em;font-size:18px}
+[data-stage]{touch-action:pan-y;cursor:grab;user-select:none}[data-stage]:active{cursor:grabbing}
+.hero [data-stage]{min-height:320px}
+.moodbar{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.moodbar button{display:flex;align-items:center;gap:12px;border:2px solid var(--ink);background:none;border-radius:18px;padding:6px 14px;font-weight:700;text-align:left;transition:background-color .2s,color .2s,translate .2s}
+.moodbar button:hover{translate:0 -3px}.moodbar button:not([aria-pressed=true]):hover{background:var(--soft)}.moodbar [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+canvas[data-pet]{image-rendering:pixelated;width:64px;aspect-ratio:32/26;flex:none}
+.term{display:flex;align-items:center;background:var(--ink);color:var(--bg);border-radius:18px;padding:7px 7px 7px 20px;width:min(100%,430px);transition:background-color .4s}
+.term code{flex:1;font:16px "JetBrains Mono",Consolas,monospace;white-space:nowrap;overflow:auto}.term button{border:0;background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 18px;min-height:44px;font-weight:700}
+.links{display:flex;gap:12px 22px;flex-wrap:wrap;align-items:center;font-weight:700}
+.hint{font-size:14px;max-width:34em}
+.moods{display:grid;grid-template-columns:1fr 1fr;gap:4vw;padding-top:12vh}
+.moods .pin{position:sticky;top:12vh;height:76vh}
+.moods .step{min-height:78vh;display:grid;align-content:center;gap:14px}
+.ms{display:none}.step .big{font-size:clamp(44px,8.400vw,132px)}.step p{font-size:21px;max-width:24em}.step b{font-size:18px}
+.skins{min-height:100svh;display:grid;grid-template:auto 1fr auto/1fr;justify-items:center;text-align:center;gap:14px;padding-block:8vh 6vh}
+.skins [data-stage]{width:min(100%,900px);min-height:52vh}.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.pill[aria-checked=true]{background:var(--ink);color:var(--bg)}
+.sim{display:grid;grid-template-columns:1fr 1fr;gap:4vw;align-items:center;min-height:100svh;padding-block:8vh}
+.sim [data-stage]{height:min(66vh,620px)}.sim form{display:grid;gap:22px;margin-top:28px}
+.sim label{display:grid;grid-template-columns:1fr auto;font-weight:700;gap:4px}.sim output{font-family:Unbounded,sans-serif}
+.sim input{grid-column:1/-1;appearance:none;width:100%;height:32px;background:linear-gradient(var(--ink),var(--ink)) center/100% 6px no-repeat}
+.sim input::-webkit-slider-thumb{appearance:none;width:32px;height:32px;background:#d97757;border:3px solid var(--ink);border-radius:9px}.sim input::-moz-range-thumb{width:26px;height:26px;background:#d97757;border:3px solid var(--ink);border-radius:9px}
+.sim select{grid-column:1/-1;background:var(--bg);border:2px solid var(--ink);border-radius:12px;padding:10px;min-height:46px}
+.sim .now{font-size:20px;font-weight:700;border-top:3px solid var(--ink);padding-top:16px}
+.deep{background:#1c120e;color:#fbeee6;padding-block:12vh;border-radius:44px 44px 0 0;--bg:#ffc933;--ink:#fbeee6}
+.deep h2{margin-bottom:5vh;max-width:15ch}.deep .term{background:#fbeee6;color:#1c120e}.deep .term button{background:#d97757;color:#1c120e}
+.deep p,.deep li{color:#dcc8bd}.deep b{color:#fff}.deep :not(pre)>code{font:.88em "JetBrains Mono",monospace;color:#ffc933;overflow-wrap:anywhere}
+.deep small{font:700 13px Figtree,sans-serif;letter-spacing:0;background:#ffc933;color:#1c120e;border-radius:7px;padding:3px 9px;margin-left:8px;vertical-align:2px}
+.data{display:grid;grid-template-columns:1.5fr 1fr;gap:18px 5vw}.data>div{display:grid;gap:14px;align-content:start}.data .side{gap:14px}.data .side h3:not(:first-child){margin-top:26px}
+.code{border-radius:16px;background:#33241d;overflow:hidden}.code header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 7px 7px 18px;font-size:14px}.code button{border:0;border-radius:10px;background:#4a362c;padding:8px 16px;min-height:44px;font-weight:700}.code button:hover{background:#d97757;color:#1c120e}
+pre{margin:0;padding:4px 18px 18px;overflow-x:auto;font:14px/1.65 "JetBrains Mono",Consolas,monospace;color:#ffe0a0}pre code{font:inherit}
+.priv{background:#d97757;color:#1c120e;padding-block:11vh;display:grid;grid-template-columns:1.1fr 1fr;gap:5vw;align-items:center}
+.priv dl{margin:0}.priv dt{font:800 clamp(22px,2.400vw,34px)/1.1 Unbounded,sans-serif;letter-spacing:-.03em}.priv dd{margin:6px 0 0;padding-bottom:22px}.priv dt:not(:first-child){border-top:3px solid #1c120e;padding-top:20px}.priv code,.priv dd{overflow-wrap:anywhere}
+.wire{display:block;width:100%;margin-top:34px}
+.use{background:#fff;color:#1c120e;padding-block:11vh;--ink:#1c120e}.use h2{margin-bottom:5vh}.use>div{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}.use article{display:grid;gap:14px;align-content:start}.use ul{margin:0;padding-left:18px;display:grid;gap:10px}.use .code{color:#fbeee6}.use :not(pre)>code{font:.88em "JetBrains Mono",monospace;background:#ffeab0;padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.tmo{background:#8f7dff;color:#140d33;--ink:#140d33;--bg:#8f7dff;padding-block:11vh;display:grid;grid-template-columns:1fr 1fr;gap:5vw;align-items:center}.tmo>div{display:grid;gap:22px}.tmo .tray{display:flex;border-radius:18px;border:0;padding:26px}
+.btn{background:var(--ink);color:var(--bg);text-decoration:none;border-radius:99px;padding:12px 22px}
+footer{position:relative;z-index:1;background:#140d33;color:#d8d2f5;padding-block:40px;display:flex;flex-wrap:wrap;gap:24px 60px;justify-content:space-between;font-size:15px}footer p{max-width:44em}footer nav{display:flex;gap:22px}
+.tray{display:flex;align-items:center;justify-content:flex-end;gap:.95em;background:#202022;color:#f2f2f2;font:clamp(11px,3.400vw,15px)/1.3 "Segoe UI",system-ui,sans-serif;padding:12px 1.200em;border-top:1px solid #444}
+.tray svg{width:1.350em;flex:none}.tray .tm{display:flex;align-items:center;justify-content:flex-end;gap:.4em;width:7.600em;margin-left:auto}.tray .ms1{width:1.150em;transition:color .25s}.tray .tm b{font-size:1.400em;font-weight:600;line-height:1;color:#fff}.tray .bolt{width:.8em;margin-right:-.15em}.tray .x{width:1.100em}
+.tray .bolt,.tray .x{display:none}.tray .chg .bolt,.tray .off .x{display:block}.tray .off b{display:none}.tray .tm.low b{color:#ff4646}.tray .clk{text-align:right;white-space:pre}
+.tmd{container-type:inline-size}.tmo .tray{font-size:clamp(11px,3.700cqw,22px);padding:1.600em 1.200em}.pill[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:860px){
+ .top a:not(.b){display:none}
+ .hero{grid-template:auto minmax(300px,1fr) auto/1fr}.hero .say{gap:16px}
+ .moodbar{gap:6px}.moodbar button{flex-direction:column;gap:2px;padding:8px 2px;font-size:13px;border-radius:14px}.moodbar canvas{width:46px}
+ .moods{display:block}.moods .pin{display:none}.ms{display:block;height:46vh}.moods .step{min-height:0;padding-bottom:12vh}
+ .sim,.data,.priv,.use>div,.tmo{grid-template-columns:1fr}.sim [data-stage]{height:44vh;order:-1}
 }
-*,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
-/* background: warm glow + faint pixel-dot grid */
-body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
-  background:
-    radial-gradient(900px 600px at 50% -10%,rgba(217,119,87,.22),transparent 65%),
-    radial-gradient(700px 500px at 100% 30%,rgba(63,127,191,.08),transparent 70%),
-    radial-gradient(600px 500px at 0% 70%,rgba(245,197,66,.05),transparent 70%)}
-body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
-  background-image:radial-gradient(rgba(255,236,224,.07) 1px,transparent 1px);background-size:22px 22px;
-  -webkit-mask-image:linear-gradient(#000,transparent 85%);mask-image:linear-gradient(#000,transparent 85%)}
-a{color:var(--accent2);text-decoration:none}
-a:hover{color:#ffb08f}
-:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:6px}
-code,pre{font-family:var(--mono)}
-:not(pre)>code{font-size:.88em;background:var(--glass2);border:1px solid var(--line);padding:.1em .4em;border-radius:6px;color:#f7d9cb;overflow-wrap:anywhere}
-.wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 16px}
-@media (min-width:640px){.wrap{padding:0 28px}}
-.skip{position:absolute;left:-999px;top:8px;background:var(--accent);color:#1a0f0a;padding:8px 14px;border-radius:8px;z-index:10}
-.skip:focus{left:12px}
-
-/* nav */
-header.nav{position:sticky;top:0;z-index:5;backdrop-filter:saturate(140%) blur(14px);-webkit-backdrop-filter:saturate(140%) blur(14px);background:rgba(17,13,11,.6);border-bottom:1px solid var(--line)}
-.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;gap:12px}
-.brand{display:flex;align-items:center;gap:10px;color:var(--text);font-weight:600;letter-spacing:-.01em;white-space:nowrap}
-.brand svg{width:22px;height:22px}
-.nav nav{display:flex;gap:4px;align-items:center}
-.nav nav a{color:var(--muted);font-size:14px;padding:6px 10px;border-radius:8px;transition:color .2s,background .2s}
-.nav nav a:hover{color:var(--text);background:var(--glass2)}
-.nav nav a.gh{display:flex}
-.nav nav a.gh svg{width:20px;height:20px}
-@media (max-width:720px){.nav nav a.opt{display:none}}
-
-/* buttons */
-.btn{display:inline-flex;align-items:center;gap:8px;font:600 15px/1 var(--sans);padding:13px 18px;border-radius:12px;border:1px solid var(--line2);color:var(--text);background:var(--glass2);transition:transform .2s,background .2s,border-color .2s,box-shadow .2s;cursor:pointer}
-.btn:hover{color:var(--text);background:rgba(255,244,236,.1);border-color:rgba(255,236,224,.28);transform:translateY(-1px)}
-.btn svg{width:18px;height:18px;flex:none}
-.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:#1d0f09;border-color:transparent;box-shadow:0 8px 30px -8px rgba(217,119,87,.7),inset 0 1px 0 rgba(255,255,255,.25)}
-.btn.primary:hover{color:#1d0f09;box-shadow:0 12px 36px -8px rgba(236,138,98,.85),inset 0 1px 0 rgba(255,255,255,.3)}
-
-/* hero */
-.hero{padding:72px 0 40px;text-align:center}
-@media (min-width:900px){.hero{padding:104px 0 56px}}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;font:12px/1 var(--pixel);letter-spacing:.04em;color:#f7c9b5;padding:8px 12px;border:1px solid rgba(217,119,87,.35);background:rgba(217,119,87,.08);border-radius:999px}
-.eyebrow i{width:6px;height:6px;background:var(--gold);box-shadow:0 0 12px var(--gold)}
-h1{font-size:clamp(40px,8.5vw,84px);line-height:1.02;letter-spacing:-.045em;font-weight:800;margin:22px auto 18px;max-width:14ch}
-h1 span{background:linear-gradient(100deg,#ffd2bf 0%,var(--accent2) 40%,var(--accent) 70%,var(--gold) 120%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.lede{font-size:clamp(17px,2.3vw,20px);color:var(--muted);max-width:640px;margin:0 auto 34px}
-.lede strong{color:var(--text);font-weight:600}
-.cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin-bottom:14px}
-.hint{font-size:13px;color:var(--dim);margin:6px 0 0}
-
-/* terminal */
-.term{display:flex;align-items:center;gap:12px;max-width:440px;margin:0 auto 22px;padding:8px 8px 8px 18px;border-radius:14px;background:linear-gradient(180deg,rgba(40,32,28,.9),rgba(24,19,16,.9));border:1px solid var(--line2);box-shadow:0 20px 50px -20px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.05);text-align:left}
-.term code{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow-x:auto;color:var(--text)}
-.term code .p{color:var(--accent2);user-select:none;margin-right:10px}
-.copy{flex:none;display:inline-flex;align-items:center;gap:6px;font:500 13px/1 var(--sans);color:var(--muted);background:var(--glass2);border:1px solid var(--line);border-radius:9px;padding:9px 11px;cursor:pointer;transition:color .2s,background .2s,border-color .2s}
-.copy:hover{color:var(--text);background:rgba(255,244,236,.1)}
-.copy svg{width:15px;height:15px}
-@media (max-width:400px){.term{padding-left:14px}.term code{font-size:13.5px}.term code .p{margin-right:6px}}
-.copy.ok{color:#9fe0a8;border-color:rgba(159,224,168,.35)}
-
-/* gif frames */
-.frame{position:relative;border-radius:var(--radius);padding:10px;background:linear-gradient(180deg,rgba(255,236,224,.1),rgba(255,236,224,.03));box-shadow:0 40px 100px -40px rgba(217,119,87,.45),0 20px 50px -30px rgba(0,0,0,.9)}
-.frame-in{background:var(--gif);border-radius:calc(var(--radius) - 6px);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:rgba(255,236,224,.2) transparent}
-.frame img{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
-.frame .bar{display:flex;align-items:center;gap:6px;padding:4px 6px 10px}
-.frame .bar i{width:9px;height:9px;border-radius:50%;background:rgba(255,236,224,.16)}
-.frame .bar span{margin-left:auto;font:11px/1 var(--pixel);color:var(--dim)}
-.hero .frame{max-width:820px;margin:56px auto 0}
-.labels{display:grid;grid-template-columns:repeat(5,1fr);font:11px/1 var(--pixel);color:var(--dim);padding:12px 0 2px;text-align:center}
-/* on narrow screens, keep the pixel art legible and let the strip scroll inside its frame */
-@media (max-width:560px){
-  .frame-in img,.frame-in .labels{min-width:520px}
-  .frame .scroll-hint{display:block}
-}
-.scroll-hint{display:none;font-size:12px;color:var(--dim);text-align:center;margin-top:10px}
-
-/* sections */
-section{padding:72px 0}
-@media (min-width:900px){section{padding:104px 0}}
-.kicker{font:12px/1 var(--pixel);color:var(--accent2);letter-spacing:.06em;margin:0 0 14px}
-h2{font-size:clamp(30px,4.6vw,46px);line-height:1.1;letter-spacing:-.035em;font-weight:700;margin:0 0 16px;max-width:20ch}
-h3{font-size:18px;letter-spacing:-.01em;margin:0 0 6px;font-weight:600}
-.sub{color:var(--muted);max-width:620px;margin:0 0 44px;font-size:17px}
-.card{background:var(--glass);border:1px solid var(--line);border-radius:var(--radius);padding:24px;transition:border-color .25s,background .25s,transform .25s}
-.card:hover{border-color:var(--line2);background:var(--glass2)}
-.card p{color:var(--muted);margin:0;font-size:15px}
-
-.moods{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
-.mood{position:relative;overflow:hidden}
-.mood:hover{transform:translateY(-3px)}
-.mood::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,var(--c,var(--accent)),transparent);opacity:.7}
-.mood .sprite{width:64px;height:64px;border-radius:12px;background:var(--gif) url(pet_preview.gif) no-repeat;background-size:400px 65px;image-rendering:pixelated;margin-bottom:18px;border:1px solid var(--line)}
-.mood .tag{display:inline-block;font:10px/1 var(--pixel);padding:5px 7px;border-radius:6px;margin-bottom:12px;color:var(--c,var(--accent2));background:color-mix(in srgb,var(--c,var(--accent)) 12%,transparent);border:1px solid color-mix(in srgb,var(--c,var(--accent)) 30%,transparent)}
-@media (max-width:450px){
-  .mood{display:grid;grid-template-columns:auto 1fr;column-gap:15px;align-items:center;padding:18px 20px}
-  .mood .sprite{grid-row:1/3;zoom:1.25;margin:0}
-  .mood .tag{justify-self:start;align-self:end;margin-bottom:6px}
-  .mood h3{align-self:start;margin:0}
-  .mood p{grid-column:1/-1;margin-top:12px}
-}
-
-/* grid children must be allowed to shrink, or wide code/GIFs widen the page on phones */
-.split>*,.how>*,.use>*,.privacy>*,.moods>*{min-width:0}
-.split{display:grid;gap:40px;align-items:center}
-@media (min-width:960px){.split{grid-template-columns:.8fr 1.2fr;gap:64px}}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0}
-.chip{display:inline-flex;align-items:center;gap:7px;font:12px/1 var(--pixel);padding:9px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--text);background:var(--glass);cursor:pointer;transition:color .2s,background .2s,border-color .2s,box-shadow .2s}
-.chip.none{color:var(--dim)}
-.chip:hover{background:var(--glass2);border-color:rgba(255,236,224,.28)}
-.chip[aria-checked="true"]{color:#ffe3d6;border-color:var(--accent);background:rgba(217,119,87,.14);box-shadow:inset 0 0 0 1px var(--accent)}
-.chip[aria-checked="true"]::before{content:"";width:6px;height:6px;background:var(--accent2);box-shadow:0 0 8px var(--accent)}
-.skin-img{transition:opacity .18s ease}
-.skin-img.fading{opacity:0}
-.note{font-size:15px;color:var(--muted)}
-
-.how{display:grid;gap:14px}
-@media (min-width:900px){.how{grid-template-columns:1fr 1fr}}
-.how .card.wide{grid-column:1/-1}
-.badge{display:inline-block;font:10px/1 var(--pixel);color:#1d0f09;background:var(--gold);padding:5px 7px;border-radius:5px;margin-left:8px;vertical-align:2px}
-.badge.alt{background:transparent;color:var(--dim);border:1px solid var(--line2)}
-.code{margin-top:18px;border-radius:12px;border:1px solid var(--line);background:rgba(10,8,7,.6);overflow:hidden}
-.code .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line);font:12px/1 var(--mono);color:var(--dim)}
-.code pre{margin:0;padding:16px;overflow-x:auto;font-size:13px;line-height:1.7;color:#ecdcd3;white-space:pre}
-.code .k{color:var(--accent2)} .code .s{color:var(--gold)} .code .v{color:#8fb8e6}
-
-.privacy{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
-.icon{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;margin-bottom:16px;border:1px solid var(--line2);background:var(--glass2)}
-.icon svg{width:20px;height:20px}
-
-.use{display:grid;gap:14px}
-@media (min-width:900px){.use{grid-template-columns:repeat(3,1fr)}}
-.use ul{margin:0;padding:0;list-style:none}
-.use li{position:relative;padding-left:20px;color:var(--muted);font-size:15px;margin:0 0 10px}
-.use li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;background:var(--accent)}
-.use li:last-child{margin-bottom:0}
-.use .code pre{font-size:12.5px}
-
-.final{text-align:center;padding:40px 0 96px;scroll-margin-top:40px}
-.final > .wrap > .kicker{text-align:left;margin-bottom:20px}
-.final .card{padding:56px 24px;background:radial-gradient(600px 240px at 50% 0%,rgba(217,119,87,.16),transparent 70%),var(--glass)}
-.final h2{margin:0 auto 14px}
-.final .sub{margin:0 auto 30px}
-.final .sub strong{color:var(--text);font-weight:600}
-.final .tm-demo{display:block;width:100%;max-width:640px;height:auto;margin:0 auto 30px;border-radius:12px;border:1px solid var(--line)}
-
-footer{border-top:1px solid var(--line);padding:36px 0 48px;color:var(--dim);font-size:14px}
-footer .wrap{display:flex;flex-wrap:wrap;gap:18px 32px;justify-content:space-between;align-items:center}
-footer nav{display:flex;gap:20px;flex-wrap:wrap}
-footer a{color:var(--muted)} footer a:hover{color:var(--text)}
-.disclaimer{color:var(--muted)}
-
-/* scroll reveal (only when JS is on and motion is allowed) */
-.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
-.js .reveal.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  *,*::before,*::after{transition:none!important;animation:none!important}
-  .js .reveal{opacity:1;transform:none}
-}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.moodbar button:hover{translate:none}}
+.skip{position:absolute;left:-999px;top:8px;z-index:9;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px}.skip:focus{left:12px}
 </style>
 </head>
-<body>
+<body id="top">
 <a class="skip" href="#main">Skip to content</a>
-
-<header class="nav">
-  <div class="wrap">
-    <a class="brand" href="#top" aria-label="Claude Pixel Pet, back to top">
-      <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#d97757" d="M4 3h8v1h1v1h1v7h-1v1h-1v1h-1v-1H9v1H7v-1H5v1H4v-1H3v-1H2V5h1V4h1z"/><path fill="#28201c" d="M5 7h2v2H5zM9 7h2v2H9z"/><path fill="#f5c542" d="M7 10h2v1H7z"/></svg>
-      Claude Pixel Pet
-    </a>
-    <nav aria-label="Main">
-      <a class="opt" href="#moods">Moods</a>
-      <a class="opt" href="#skins">Skins</a>
-      <a class="opt" href="#limits">Limits</a>
-      <a class="opt" href="#privacy">Privacy</a>
-      <a class="opt" href="#use">Usage</a>
-      <a class="opt" href="#more">More</a>
-      <a class="gh" href="https://github.com/giannisBFMV/claude-pixel-pet" aria-label="GitHub repository" title="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg></a>
-    </nav>
-  </div>
-</header>
-
+<canvas id="gl" aria-hidden="true"></canvas>
+<header class="top pad"><a class="b" href="#top">Claude Pixel Pet</a><a href="#moods">Moods</a><a href="#skins">Skins</a><a href="#limits">Limits</a><a href="#privacy">Privacy</a><a href="#use">Usage</a><a href="https://github.com/giannisBFMV/claude-pixel-pet">GitHub</a><button type="button" data-pause>Pause motion</button></header>
 <main id="main">
-  <div class="hero" id="top">
-    <div class="wrap">
-      <span class="eyebrow"><i aria-hidden="true"></i>Open source &middot; Windows &middot; Rust</span>
-      <h1>Ambient status for <span>Claude&nbsp;Code</span></h1>
-      <p class="lede">A lightweight pixel-art desktop companion for Windows that reflects your Claude Code activity at a glance. It shows when Claude is working, when your session is idle, and when you approach your usage limits. <strong>A single small executable, about 13&nbsp;MB of memory.</strong></p>
-
-      <div class="term" role="group" aria-label="Install command">
-        <code id="cmd-install"><span class="p" aria-hidden="true">&gt;</span>npx claude-pixel-pet</code>
-        <button class="copy" type="button" data-copy="npx claude-pixel-pet" aria-label="Copy install command">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span>
-        </button>
-      </div>
-      <div class="cta">
-        <a class="btn primary" href="https://github.com/giannisBFMV/claude-pixel-pet">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
-          View on GitHub
-        </a>
-        <a class="btn" href="https://www.npmjs.com/package/claude-pixel-pet">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 7h20v9h-10v1.6H8V16H2V7Zm1.6 7.4h3.2v-5H8.4v5h1.6V8.6H3.6v5.8Zm7.2-5.8v7.4h3.2v-1.6h3.2V8.6h-6.4Zm3.2 1.6h1.6v2.4H14v-2.4Zm4.4-1.6v5.8h1.6v-4.2h1.6v4.2H22V8.6h-3.6Z"/></svg>
-          npm
-        </a>
-      </div>
-      <p class="hint">Windows only. Requires <a href="https://nodejs.org">Node.js</a>. Running the command again while the pet is open does not start a second instance.</p>
-
-      <figure class="frame reveal" style="margin-bottom:0">
-        <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>pet_preview.gif</span></div>
-        <div class="frame-in" tabindex="0" role="region" aria-label="Animated preview of the five moods">
-          <img src="pet_preview.gif" width="800" height="130" alt="The five moods, animated side by side: idle (blinking), working (typing at a desk), sleeping (Zz), scream, and RIP (a tombstone with a flower)" fetchpriority="high">
-          <div class="labels" aria-hidden="true"><span>Idle</span><span>Working</span><span>Sleeping</span><span>Scream</span><span>RIP</span></div>
-        </div>
-        <figcaption class="scroll-hint">Swipe to view all five moods</figcaption>
-      </figure>
-    </div>
-  </div>
-
-  <section id="moods" aria-labelledby="moods-h">
-    <div class="wrap">
-      <p class="kicker reveal">01 / Moods</p>
-      <h2 id="moods-h" class="reveal">Five states that track Claude Code activity</h2>
-      <p class="sub reveal">The pet monitors Claude Code activity and your usage, and updates its appearance so the current status is clear at a glance.</p>
-      <div class="moods">
-        <article class="card mood reveal" style="--c:var(--accent2)">
-          <div class="sprite" style="background-position:-88px 0" role="img" aria-label="Working pet"></div>
-          <span class="tag">Working</span>
-          <h3>Active session</h3>
-          <p>Claude Code was active within the last 90 seconds.</p>
-        </article>
-        <article class="card mood reveal" style="--c:#c9b8ad">
-          <div class="sprite" style="background-position:-8px 0" role="img" aria-label="Idle pet"></div>
-          <span class="tag">Idle</span>
-          <h3>Standing by</h3>
-          <p>Claude is open but quiet, or Claude is closed.</p>
-        </article>
-        <article class="card mood reveal" style="--c:var(--blue)">
-          <div class="sprite" style="background-position:-168px 0" role="img" aria-label="Sleeping pet"></div>
-          <span class="tag">Sleeping</span>
-          <h3>Inactive</h3>
-          <p>All Claude windows are minimized, or there has been no activity for 10 minutes.</p>
-        </article>
-        <article class="card mood reveal" style="--c:var(--gold)">
-          <div class="sprite" style="background-position:-248px 0" role="img" aria-label="Screaming pet"></div>
-          <span class="tag">Scream</span>
-          <h3>Limit warning</h3>
-          <p>Usage has reached 80% of the 5-hour limit.</p>
-        </article>
-        <article class="card mood reveal" style="--c:#e05d4a">
-          <div class="sprite" style="background-position:-328px 0" role="img" aria-label="Tombstone"></div>
-          <span class="tag">RIP</span>
-          <h3>Limit reached</h3>
-          <p>Usage has reached 100% of the weekly limit.</p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section id="skins" aria-labelledby="skins-h">
-    <div class="wrap split">
-      <div>
-        <p class="kicker reveal">02 / Skins</p>
-        <h2 id="skins-h" class="reveal">Customizable skins</h2>
-        <p class="sub reveal" style="margin-bottom:0">Select a skin and it applies across every mood.</p>
-        <div class="chips reveal" role="radiogroup" aria-label="Choose a skin" id="skin-chips">
-          <button type="button" class="chip none" role="radio" aria-checked="true" tabindex="0" data-skin="none">None</button>
-          <button type="button" class="chip" role="radio" aria-checked="false" tabindex="-1" data-skin="headphones">Headphones</button>
-          <button type="button" class="chip" role="radio" aria-checked="false" tabindex="-1" data-skin="crown">Crown</button>
-          <button type="button" class="chip" role="radio" aria-checked="false" tabindex="-1" data-skin="cat-ears">Cat ears</button>
-          <button type="button" class="chip" role="radio" aria-checked="false" tabindex="-1" data-skin="beanie">Beanie</button>
-        </div>
-        <p class="note reveal" id="skin-hint" hidden>Pick a skin to preview it.</p>
-        <p class="note reveal">Right-click the pet &rarr; <strong>Skin</strong> to select one. Your choice is retained between sessions and saved in <code>~/.claude/pet_settings.json</code>.</p>
-      </div>
-      <figure class="frame reveal" style="margin:0">
-        <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span id="skin-file">none.gif</span></div>
-        <div class="frame-in" tabindex="0" role="region" aria-label="Animated preview of the five moods in the selected skin">
-          <img class="skin-img" id="skin-img" src="skins/none.gif" width="800" height="130" loading="lazy" alt="The five moods animated, with no skin">
-          <div class="labels" aria-hidden="true"><span>Idle</span><span>Working</span><span>Sleeping</span><span>Scream</span><span>RIP</span></div>
-        </div>
-        <figcaption class="scroll-hint">Swipe to view all five moods</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <section id="limits" aria-labelledby="limits-h">
-    <div class="wrap">
-      <p class="kicker reveal">03 / How it works</p>
-      <h2 id="limits-h" class="reveal">Usage limit data sources</h2>
-      <p class="sub reveal">The Scream and RIP moods depend on your usage data, which the pet obtains in one of two ways. Right-click the pet to view your usage and the active source.</p>
-      <div class="how">
-        <div class="card wide reveal">
-          <h3>Real limits <span class="badge">Recommended</span></h3>
-          <p>If you use a Claude Code <a href="https://docs.claude.com/en/docs/claude-code/statusline">status line</a>, add one line to your status line script immediately after it reads its input. The line saves the 5-hour and weekly percentages that Claude provides to the status line into <code>~/.claude/pet_limits.json</code>, which the pet reads. Values refresh each time the status line runs (Claude Code in a terminal), and the right-click menu shows <code>source: Claude</code>.</p>
-          <div class="code">
-            <div class="hd"><span>PowerShell &middot; <span style="color:var(--muted)">$data</span> is the parsed input JSON</span>
-              <button class="copy" type="button" data-copy-target="snip-ps" aria-label="Copy PowerShell snippet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
-            <pre><code id="snip-ps"><span class="k">if</span> (<span class="v">$data</span>.rate_limits) { <span class="k">try</span> { <span class="v">$data</span>.rate_limits | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 <span class="s">"$HOME/.claude/pet_limits.json"</span> } <span class="k">catch</span> {} }</code></pre>
-          </div>
-          <div class="code">
-            <div class="hd"><span>Bash &middot; <span style="color:var(--muted)">$input</span> is the raw input JSON, needs jq</span>
-              <button class="copy" type="button" data-copy-target="snip-sh" aria-label="Copy Bash snippet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
-            <pre><code id="snip-sh"><span class="k">echo</span> <span class="s">"$input"</span> | jq -c <span class="s">'.rate_limits // empty'</span> &gt; ~/.claude/pet_limits.json.tmp &amp;&amp; [ -s ~/.claude/pet_limits.json.tmp ] &amp;&amp; mv ~/.claude/pet_limits.json.tmp ~/.claude/pet_limits.json</code></pre>
-          </div>
-        </div>
-        <div class="card reveal">
-          <h3>Fallback estimate <span class="badge alt">Automatic</span></h3>
-          <p>Without that file, the pet totals the tokens in your Claude Code logs over a rolling 5 hours and 7 days and compares them with <code>FIVE_H_LIMIT</code> and <code>WEEK_LIMIT</code> at the top of <code>src/main.rs</code>. Adjust these values to match your plan, then rebuild with <code>cargo build --release</code>.</p>
-        </div>
-        <div class="card reveal">
-          <h3>Activity and windows</h3>
-          <p>The working, idle and sleeping states are derived from recent Claude Code activity and whether Claude windows are open or minimized. The Claude desktop app and the native <code>claude.exe</code> CLI are detected.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="privacy" aria-labelledby="privacy-h">
-    <div class="wrap">
-      <p class="kicker reveal">04 / Privacy</p>
-      <h2 id="privacy-h" class="reveal">Local by design. No data transmitted.</h2>
-      <p class="sub reveal">No account, no telemetry, no network calls.</p>
-      <div class="privacy">
-        <div class="card reveal">
-          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#ec8a62" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></div>
-          <h3>Reads local files</h3>
-          <p>Claude Code's logs in <code>~/.claude/projects</code> and <code>~/.claude/pet_limits.json</code>.</p>
-        </div>
-        <div class="card reveal">
-          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#f5c542" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div>
-          <h3>Writes one file</h3>
-          <p>Only <code>~/.claude/pet_settings.json</code>, which stores your skin selection.</p>
-        </div>
-        <div class="card reveal">
-          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#6fa3db" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg></div>
-          <h3>Sends nothing</h3>
-          <p>No data is sent over the network. The source code is open for inspection.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="use" aria-labelledby="use-h">
-    <div class="wrap">
-      <p class="kicker reveal">05 / Usage</p>
-      <h2 id="use-h" class="reveal">Usage, build and limitations</h2>
-      <p class="sub reveal">To obtain the newest version, run <code>npx claude-pixel-pet@latest</code>; npx retains the copy it previously downloaded.</p>
-      <div class="use">
-        <div class="card reveal">
-          <h3>Usage</h3>
-          <ul>
-            <li>Drag the pet with the left mouse button to reposition it.</li>
-            <li>Right-click to view your usage and its source, preview any mood, or quit.</li>
-            <li>Right-click &rarr; <strong>Skin</strong> to select a skin.</li>
-          </ul>
-        </div>
-        <div class="card reveal">
-          <h3>Build from source</h3>
-          <p>Install <a href="https://rustup.rs">Rust</a> (MSVC with the Windows SDK, or the GNU toolchain). The built <code>pixel_pet.exe</code> is self-contained and can be copied to any location.</p>
-          <div class="code">
-            <div class="hd"><span>Terminal</span>
-              <button class="copy" type="button" data-copy-target="snip-build" aria-label="Copy build commands"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
-            <pre><code id="snip-build">git clone https://github.com/giannisBFMV/claude-pixel-pet.git
+<section class="hero pad">
+ <div class="say"><h1>Ambient status for Claude&nbsp;Code</h1>
+ <p>A lightweight pixel-art desktop companion for Windows. It shows when Claude is working, when your session is idle, and when you approach your usage limits. One small executable, about 13&nbsp;MB of memory.</p>
+ <div class="term"><code>npx claude-pixel-pet</code><button type="button" data-copy="npx claude-pixel-pet" aria-label="Copy install command">Copy</button></div>
+ <p class="links"><a href="https://github.com/giannisBFMV/claude-pixel-pet">View on GitHub</a><a href="https://www.npmjs.com/package/claude-pixel-pet">npm</a></p>
+ <p class="hint">Windows only. Requires <a href="https://nodejs.org">Node.js</a>. Running the command again while the pet is open does not start a second instance.</p></div>
+ <div data-stage data-mood-set="working" id="s-hero" role="img" aria-label="3D voxel version of the pet. Drag to spin it, click to scatter it."></div>
+ <div class="moodbar" role="group" aria-label="Choose a mood" id="bar"></div>
+</section>
+<section class="moods pad" id="moods">
+ <div class="pin" data-stage data-mood-set="working" id="s-moods" role="img" aria-label="The pet in the current mood"></div>
+ <div>
+ <article class="step" data-m="working"><div class="ms" data-stage data-mood-set="working" aria-hidden="true"></div><h2 class="big">Working</h2><b>Active session</b><p>Claude Code was active within the last 90 seconds.</p></article>
+ <article class="step" data-m="idle"><div class="ms" data-stage data-mood-set="idle" aria-hidden="true"></div><h2 class="big">Idle</h2><b>Standing by</b><p>Claude is open but quiet, or Claude is closed.</p></article>
+ <article class="step" data-m="sleeping"><div class="ms" data-stage data-mood-set="sleeping" aria-hidden="true"></div><h2 class="big">Sleep</h2><b>Inactive</b><p>All Claude windows are minimized, or there has been no activity for 10 minutes.</p></article>
+ <article class="step" data-m="scream"><div class="ms" data-stage data-mood-set="scream" aria-hidden="true"></div><h2 class="big">Scream</h2><b>Limit warning</b><p>Usage has reached 80% of the 5-hour limit.</p></article>
+ <article class="step" data-m="rip"><div class="ms" data-stage data-mood-set="rip" aria-hidden="true"></div><h2 class="big">RIP</h2><b>Limit reached</b><p>Usage has reached 100% of the weekly limit.</p></article>
+ </div>
+</section>
+<section class="skins pad" id="skins"><h2>One skin, every mood</h2>
+ <div data-stage data-mood-set="idle" id="s-skins" role="img" aria-label="The pet wearing the selected skin"></div>
+ <div class="row" role="radiogroup" aria-label="Skin" id="skinrow"></div>
+ <p>Right-click the pet, then <b>Skin</b>. Your choice is kept between sessions in <code>~/.claude/pet_settings.json</code>.</p></section>
+<section class="sim pad" id="limits">
+ <div><h2>Push it to the limit</h2><p style="margin-top:14px">These controls run the same rules as the app.</p>
+ <form id="f"><label>5-hour limit <output id="o5"></output><input id="r5" type="range" min="0" max="100" value="34"></label>
+ <label>Weekly limit <output id="ow"></output><input id="rw" type="range" min="0" max="100" value="21"></label>
+ <label>Since last activity <output id="oi"></output><input id="ri" type="range" min="0" max="15" step="0.5" value="0.5"></label>
+ <label>Claude window<select id="app"><option value="open">Open</option><option value="minimized">Minimized</option><option value="closed">Closed</option></select></label>
+ <p class="now" id="now" aria-live="polite"></p></form></div>
+ <div data-stage data-mood-set="working" id="s-sim" role="img" aria-label="The pet reacting to the controls"></div>
+</section>
+<section class="deep pad"><h2>Where the numbers come from</h2><div class="data"><div><h3>Real limits <small>Recommended</small></h3>
+<p>If you use a Claude Code <a href="https://docs.claude.com/en/docs/claude-code/statusline">status line</a>, add one line to your status line script immediately after it reads its input. It saves the 5-hour and weekly percentages that Claude provides into <code>~/.claude/pet_limits.json</code>, which the pet reads. Values refresh each time the status line runs (Claude Code in a terminal), and the right-click menu shows <code>source: Claude</code>.</p>
+<div class="code"><header><span>PowerShell: <b>$data</b> is the parsed input JSON</span><button type="button" data-copy="ps" aria-label="Copy PowerShell snippet">Copy</button></header><pre tabindex="0"><code id="ps">if ($data.rate_limits) { try { $data.rate_limits | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 "$HOME/.claude/pet_limits.json" } catch {} }</code></pre></div>
+<div class="code"><header><span>Bash: <b>$input</b> is the raw input JSON, needs jq</span><button type="button" data-copy="sh" aria-label="Copy Bash snippet">Copy</button></header><pre tabindex="0"><code id="sh">echo "$input" | jq -c '.rate_limits // empty' &gt; ~/.claude/pet_limits.json.tmp &amp;&amp; [ -s ~/.claude/pet_limits.json.tmp ] &amp;&amp; mv ~/.claude/pet_limits.json.tmp ~/.claude/pet_limits.json</code></pre></div></div><div class="side"><h3>Fallback estimate <small>Automatic</small></h3>
+<p>Without that file, the pet totals the tokens in your Claude Code logs over a rolling 5 hours and 7 days and compares them with <code>FIVE_H_LIMIT</code> and <code>WEEK_LIMIT</code> at the top of <code>src/main.rs</code>. Adjust these values to match your plan, then rebuild with <code>cargo build --release</code>.</p><h3>Activity and windows</h3>
+<p>The working, idle and sleeping states come from recent Claude Code activity and whether Claude windows are open or minimized. The Claude desktop app and the native <code>claude.exe</code> CLI are detected.</p></div></div></section>
+<section class="priv pad" id="privacy"><div><h2>Local by design. No data transmitted.</h2><p style="margin-top:18px;font-size:20px">No account, no telemetry, no network calls.</p></div>
+ <dl><dt>Reads local files</dt><dd>Claude Code's logs in <code>~/.claude/projects</code> and <code>~/.claude/pet_limits.json</code>.</dd><dt>Writes one file</dt><dd>Only <code>~/.claude/pet_settings.json</code>, which stores your skin selection.</dd><dt>Sends nothing</dt><dd>No data is sent over the network. The source code is open for inspection.</dd></dl></section>
+<section class="use pad" id="use"><h2>Usage, build and limitations</h2><div><article><h3>Usage</h3><ul><li>Drag the pet with the left mouse button to reposition it.</li><li>Right-click to view your usage and its source, preview any mood, or quit.</li><li>Right-click, then <b>Skin</b>, to select a skin.</li><li>To get the newest version, run <code>npx claude-pixel-pet@latest</code>. npx keeps the copy it previously downloaded.</li></ul></article>
+<article><h3>Build from source</h3><p>Install <a href="https://rustup.rs">Rust</a> (MSVC with the Windows SDK, or the GNU toolchain). The built <code>pixel_pet.exe</code> is self-contained and can be copied to any location.</p><div class="code"><header><span>Terminal</span><button type="button" data-copy="bd" aria-label="Copy build commands">Copy</button></header><pre tabindex="0"><code id="bd">git clone https://github.com/giannisBFMV/claude-pixel-pet.git
 cd claude-pixel-pet
 cargo build --release
-target\release\pixel_pet.exe</code></pre>
-          </div>
-        </div>
-        <div class="card reveal">
-          <h3>Limitations</h3>
-          <ul>
-            <li>Windows only: window detection and the transparent window rely on Windows APIs.</li>
-            <li>An npm-installed CLI (<code>node.exe</code>) is not detected as an open window.</li>
-            <li>No automatic start with Windows. Place a shortcut to <code>pixel_pet.exe</code>, or a <code>.cmd</code> file containing <code>npx claude-pixel-pet</code>, in your Startup folder (<code>Win+R</code> &rarr; <code>shell:startup</code>).</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="final" id="more" aria-labelledby="more-h">
-    <div class="wrap">
-      <p class="kicker reveal">06 / More</p>
-      <div class="card reveal">
-        <h2 id="more-h">Wireless gaming mouse?</h2>
-        <p class="sub">Meet <strong>TrayMouse</strong>: your mouse battery, right on the Windows taskbar. Works with LAMZU, Logitech and Razer mice. Free, open source, no data collected.</p>
-        <img class="tm-demo" src="traymouse_demo.gif" width="1434" height="288" loading="lazy" alt="TrayMouse showing mouse battery on the Windows taskbar: custom colors, low battery, charging and disconnected states">
-        <div class="term" role="group" aria-label="TrayMouse install command">
-          <code><span class="p" aria-hidden="true">&gt;</span>npx traymouse</code>
-          <button class="copy" type="button" data-copy="npx traymouse" aria-label="Copy TrayMouse install command"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button>
-        </div>
-        <div class="cta">
-          <a class="btn primary" href="https://giannisbfmv.github.io/traymouse/">Visit the TrayMouse site</a>
-          <a class="btn" href="https://github.com/giannisBFMV/traymouse">GitHub</a>
-          <a class="btn" href="https://www.npmjs.com/package/traymouse">npm</a>
-        </div>
-      </div>
-    </div>
-  </section>
+target\release\pixel_pet.exe</code></pre></div></article>
+<article><h3>Limitations</h3><ul><li>Windows only: window detection and the transparent window rely on Windows APIs.</li><li>An npm-installed CLI (<code>node.exe</code>) is not detected as an open window.</li><li>No automatic start with Windows. Place a shortcut to <code>pixel_pet.exe</code>, or a <code>.cmd</code> file containing <code>npx claude-pixel-pet</code>, in your Startup folder (<code>Win+R</code>, then <code>shell:startup</code>).</li></ul></article></div></section>
+<section class="tmo pad" id="more"><div><h2>Wireless gaming mouse?</h2><p>Meet <b>TrayMouse</b>: your mouse battery, right on the Windows taskbar. Works with LAMZU, Logitech and Razer mice. Free, open source, no data collected.</p>
+<div class="term"><code>npx traymouse</code><button type="button" data-copy="npx traymouse" aria-label="Copy TrayMouse install command">Copy</button></div>
+<p class="links"><a class="btn" href="https://giannisbfmv.github.io/traymouse/">Visit the TrayMouse site</a> <a href="https://github.com/giannisBFMV/traymouse">GitHub</a> <a href="https://www.npmjs.com/package/traymouse">npm</a></p></div><div class="tmd"><div class="tray" role="img" aria-label="TrayMouse on the Windows taskbar. Custom icon colors at 87%, red at 18% when low, a lightning bolt beside the percentage while charging, and a red X when the mouse is disconnected."><span class="tm"><svg class="ms1" viewBox="0 0 24 36" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"><rect x="2" y="2" width="20" height="32" rx="10"/><path d="M12 8v6"/></svg><svg class="bolt" viewBox="0 0 16 24" fill="#fff"><path d="M11 0 0 14h6.500L4 24 16 9H9z"/></svg><b>87%</b><svg class="x" viewBox="0 0 20 20" stroke="#ff4646" stroke-width="4.500"><path d="M2 2l16 16M18 2 2 18"/></svg></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800"><path d="m5 15 7-7 7 7"/></svg><span>ENG</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"><path d="M1.500 9.500a15 15 0 0 1 21 0M5 13a10 10 0 0 1 14 0M8.500 16.500a5 5 0 0 1 7 0M12 20h.01"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9v6h3.500l5 4.500v-15L5.500 9zM14 9.500a4 4 0 0 1 0 5M17 7a8 8 0 0 1 0 10M20 4.500a12 12 0 0 1 0 15"/></svg><span class="clk"></span></div><div class="row" role="group" aria-label="TrayMouse states"><button type="button" class="pill" data-tm="0">Your color</button><button type="button" class="pill" data-tm="5">Low</button><button type="button" class="pill" data-tm="6">Charging</button><button type="button" class="pill" data-tm="7">Low, charging</button><button type="button" class="pill" data-tm="8">Disconnected</button></div></div></section>
 </main>
-
-<footer>
-  <div class="wrap">
-    <div>
-      <p style="margin:0 0 6px"><strong style="color:var(--text)">Claude Pixel Pet</strong> &middot; MIT License</p>
-      <p class="disclaimer" style="margin:0">Claude Pixel Pet is an independent, unofficial open-source project and is not affiliated with, endorsed by, or sponsored by Anthropic.</p>
-    </div>
-    <nav aria-label="Footer">
-      <a href="https://github.com/giannisBFMV/claude-pixel-pet">GitHub</a>
-      <a href="https://www.npmjs.com/package/claude-pixel-pet">npm</a>
-      <a href="https://github.com/giannisBFMV/claude-pixel-pet/blob/main/LICENSE">License</a>
-    </nav>
-  </div>
-</footer>
-
+<footer class="pad"><div><p><b>Claude Pixel Pet</b>, MIT License</p><p>Claude Pixel Pet is an independent, unofficial open-source project and is not affiliated with, endorsed by, or sponsored by Anthropic.</p></div><nav aria-label="Footer"><a href="https://github.com/giannisBFMV/claude-pixel-pet">GitHub</a><a href="https://www.npmjs.com/package/claude-pixel-pet">npm</a><a href="https://github.com/giannisBFMV/claude-pixel-pet/blob/main/LICENSE">License</a></nav></footer>
 <script>
-(function () {
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if ('IntersectionObserver' in window && !reduce) {
-    document.documentElement.classList.add('js');
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-      });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-    document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
-  }
+/* Claude Pixel Pet sprite engine: a port of frame()/pick() in src/main.rs. No images. */
+const PET=(()=>{
+const W=32,H=26,OUT=0x1c120e,BX=7,BY=11;
+const BODY=["...XXXXXXXXXXXX...","...XXXXXXXXXXXX...","XXXXXXXXXXXXXXXXXX","XXXXXXXXXXXXXXXXXX","XXXXXXXXXXXXXXXXXX","...XXXXXXXXXXXX...","...XXXXXXXXXXXX...","...XXXXXXXXXXXX...","...XXXXXXXXXXXX...","...XX.XX..XX.XX...","...XX.XX..XX.XX...","...XX.XX..XX.XX..."];
+const SHADE=[0xec8a62,0xec8a62,0xd97757,0xd97757,0xd97757,0xd97757,0xd97757,0xd97757,0xb95d3f,0xb95d3f,0xb95d3f,0xb95d3f];
+const RIP=[["XX.","X.X","XX.","X.X","X.X"],["XXX",".X.",".X.",".X.","XXX"],["XX.","X.X","XX.","X..","X.."]];
+const STATES=["idle","working","sleeping","scream","rip"],SKINS=["none","headphones","crown","cat ears","beanie"];
+class Part{constructor(n,edge=true){this.n=n;this.edge=edge;this.m=new Map()}
+  set(x,y,c){this.m.set(y*64+x,[x,y,c]);return this}
+  rect(a,b,c,d,col){for(let x=a;x<=c;x++)for(let y=b;y<=d;y++)this.set(x,y,typeof col=='function'?col(x,y):col);return this}
+  cells(rows,x0,y0,col){rows.forEach((r,y)=>[...r].forEach((c,x)=>{if(c=='X')this.set(x0+x,y0+y,typeof col=='function'?col(x0+x,y0+y):col)}));return this}
+  shift(dx,dy){const o=[...this.m.values()];this.m=new Map();o.forEach(([x,y,c])=>this.set(x+dx,y+dy,c));return this}}
+function accessory(skin,fur){const a=new Part('skin');
+  if(skin=='headphones')a.rect(10,9,21,9,0x5e5e5e).set(9,10,0x5e5e5e).set(22,10,0x5e5e5e).rect(7,11,9,13,0x5e5e5e).rect(22,11,24,13,0x5e5e5e).set(8,12,0xe0533d).set(23,12,0xe0533d);
+  if(skin=='crown')a.cells(["X..XX..X","XX.XX.XX","XXXXXXXX"],12,7,0xf5c542).rect(12,10,19,10,0xd4a017).set(13,10,0x4fc3f7).set(15,10,0xe53935).set(16,10,0xe53935).set(18,10,0x4fc3f7);
+  if(skin=='cat ears')a.cells(["X..........X","XX........XX","XXX......XXX"],10,8,fur).set(11,10,0xf4a7b9).set(20,10,0xf4a7b9);
+  if(skin=='beanie')a.rect(15,6,16,6,0xefe6d0).rect(12,7,19,7,0x3f7fbf).rect(11,8,20,8,0x3f7fbf).rect(10,9,21,10,0x3f7fbf).rect(10,11,21,11,x=>x%2?0x2c5f94:0x24507d).set(13,8,0x5a9ad6).set(17,9,0x5a9ad6).set(14,7,0x5a9ad6);
+  return a}
+/* back-to-front list of parts for a state at tick t (one tick = 250 ms) */
+function parts(state,t,skin='none'){const L=[],P=(n,e)=>{const p=new Part(n,e);L.push(p);return p};
+  if(state=='rip'){const s=(x)=>x<=9?0xb8bec4:x>=21?0x7d838a:0x9aa0a6;
+    P('stone').rect(11,5,19,5,s).rect(9,6,21,6,s).rect(8,7,22,19,s);
+    L.push(accessory(skin,SHADE[0]).shift(0,-5));
+    const l=P('letters',false);RIP.forEach((r,i)=>l.cells(r,10+4*i,8,0x4a4f55));
+    const m=P('mud').rect(3,20,28,20,0x6e4a2e).rect(3,21,28,22,0x5b3a24);[[6,21],[11,22],[17,21],[23,22],[26,21]].forEach(p=>m.set(p[0],p[1],0x3f2718));
+    const c=15+((t>>2)%2);
+    P('flower').rect(15,17,15,20,0x4caf50).set(14,19,0x66bb6a).set(16,18,0x66bb6a).set(c-1,15,0xf48fb1).set(c+1,15,0xf48fb1).set(c,14,0xf48fb1).set(c,16,0xf48fb1).set(c,15,0xffd54f);
+    return L}
+  let rows=state=='working'?BODY.slice(0,8):BODY,shade=SHADE;
+  if(state=='scream'){rows=rows.map(r=>'...'+r.slice(3,15)+'...');shade=[0x8fb3d9,0x8fb3d9,0xb9a2b4,...SHADE.slice(3)]}
+  P('body').cells(rows,BX,BY,(x,y)=>shade[y-BY]);
+  if(state!='scream'){const shut=state=='sleeping'||(state=='idle'&&t%16==0),e=P('eyes',false);
+    e.cells(shut?["...","XXX"]:[".XX",".XX"],BX+4,BY+3,OUT).cells(shut?["...","XXX"]:["XX.","XX."],BX+11,BY+3,OUT)}
+  L.push(accessory(skin,shade[0]));
+  if(state=='sleeping'){const b=Math.floor(t/3)%2;P('z',false).cells(["XXXXX","...X.","..X..",".X...","XXXXX"],BX+13,BY-7-b,0xefe6d0).cells(["XXXX","..X.",".X..","XXXX"],BX+19,BY-10-b,0xefe6d0)}
+  if(state=='scream'){const r=P('ring',false),w=P('white',false);for(const x of[BX+4,BX+11]){r.rect(x,BY+1,x+2,BY+3,OUT);w.set(x+1,BY+2,0xffffff)}
+    P('mouth').cells([".XX.","XXXX",".XX."],BX+7,BY+6,0x5a1f1a);
+    P('hands').rect(BX+2,BY+5,BX+3,BY+7,0xf09a75).rect(BX+14,BY+5,BX+15,BY+7,0xf09a75);
+    if(t%2)L.forEach(p=>p.shift(1,0))}
+  if(state=='working'){P('desk').rect(2,BY+7,29,BY+7,0xb07440).rect(2,BY+8,29,BY+8,0x9a6235).rect(4,BY+9,5,H-2,0x7a4a26).rect(26,BY+9,27,H-2,0x7a4a26);
+    P('keys').rect(11,BY+6,17,BY+6,x=>x%2?0x8a8a8a:0x5e5e5e);P('notes').rect(19,BY+6,22,BY+6,0xefe6d0);
+    P('monitor').rect(2,BY+1,9,BY+5,0x3b3330).rect(5,BY+6,6,BY+6,0x2a2422);
+    P('lamp').rect(25,BY+6,28,BY+6,0x3b3330).rect(27,BY,27,BY+5,0x3b3330).set(26,BY-1,0x3b3330).rect(22,BY-3,25,BY-2,0x3b3330);
+    P('bulb',false).set(23,BY-1,0xffd86b).set(24,BY-1,0xffd86b);
+    const k=t%2;P('taps').rect(12,BY+5+k,13,BY+5+k,SHADE[3]).rect(16,BY+6-k,17,BY+6-k,SHADE[3])}
+  return L}
+/* flat W*H pixels, -1 where empty */
+function pixels(state,t,skin){const b=new Int32Array(W*H).fill(-1),put=(x,y,c)=>{if(x>=0&&x<W&&y>=0&&y<H)b[y*W+x]=c};
+  for(const p of parts(state,t,skin)){if(p.edge)for(const[x,y]of p.m.values())for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)if(!p.m.has((y+j)*64+x+i))put(x+i,y+j,OUT);
+    for(const[x,y,c]of p.m.values())put(x,y,c)}
+  return b}
+function pick(five,week,idleSecs,app){if(week>=100)return'rip';if(five>=80)return'scream';if(app=='closed')return'idle';if(app=='minimized')return'sleeping';if(idleSecs<90)return'working';if(idleSecs>600)return'sleeping';return'idle'}
+function draw(cv,state,t,skin){if(cv.width!=W){cv.width=W;cv.height=H}const g=cv.getContext('2d'),im=g.createImageData(W,H),b=pixels(state,t,skin);
+  b.forEach((c,i)=>{if(c>=0){im.data[i*4]=c>>16;im.data[i*4+1]=c>>8&255;im.data[i*4+2]=c&255;im.data[i*4+3]=255}});g.putImageData(im,0,0)}
+return{W,H,STATES,SKINS,parts,pixels,pick,draw,paused:false}})();
+</script><script>
+/* shared page behaviour: motion switch, live sprites, copy buttons */
+{const rm=matchMedia('(prefers-reduced-motion: reduce)');PET.paused=rm.matches;
+const sync=()=>{document.documentElement.classList.toggle('still',PET.paused);document.querySelectorAll('[data-pause]').forEach(b=>b.textContent=PET.paused?'Play motion':'Pause motion')};
+sync();document.querySelectorAll('[data-pause]').forEach(b=>b.onclick=()=>{PET.paused=!PET.paused;sync()});
+let t=1;PET.tick=()=>t;
+/* <canvas data-pet="idle" data-skin="crown"> stays live on its own */
+const paint=()=>document.querySelectorAll('canvas[data-pet]').forEach(c=>PET.draw(c,c.dataset.pet,t,c.dataset.skin||'none'));
+PET.paint=paint;paint();setInterval(()=>{if(!PET.paused&&!document.hidden){t++;paint()}},250);
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;
+  const el=document.getElementById(b.dataset.copy),s=el?el.textContent:b.dataset.copy;let ok=true;
+  try{await navigator.clipboard.writeText(s)}catch{const a=document.createElement('textarea');a.value=s;document.body.append(a);a.select();ok=document.execCommand('copy');a.remove()}
+  b.textContent=ok?'Copied':'Press Ctrl+C';clearTimeout(b._t);b._t=setTimeout(()=>b.textContent='Copy',1600)})}
+{/* same states, colors and timing as traymouse_demo.gif: [text, icon color, classes, ms] */
+const S=[['87%','#968cff','',1600],['87%','#40c8ff','',900],['87%','#50e696','',900],['87%','#ff6ec8','',900],['87%','#ffc43c','',900],['18%','#ff4646','low',1600],['64%','#968cff','chg',1600],['12%','#ff4646','low chg',1300],['','#968cff','off',1600]];
+const btn=[...document.querySelectorAll('[data-tm]')];let i=0,hold=false,due=performance.now()+S[0][3];
+const show=n=>{i=n;const[t,c,k,ms]=S[n];due=performance.now()+ms;document.querySelectorAll('.tm').forEach(e=>{e.className='tm '+k;e.querySelector('.ms1').style.color=c;e.querySelector('b').textContent=t});btn.forEach((b,j)=>b.setAttribute('aria-pressed',+b.dataset.tm<=n&&(j==btn.length-1||n<+btn[j+1].dataset.tm)))};show(0);
+btn.forEach(b=>b.onclick=()=>{const n=+b.dataset.tm;if(hold&&b.getAttribute('aria-pressed')=='true'){hold=false;due=0;return}hold=true;show(n)});
+const clk=()=>{const d=new Date;document.querySelectorAll('.clk').forEach(c=>c.textContent=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'\n'+d.toLocaleDateString())};clk();setInterval(clk,5000);
+setInterval(()=>{if(!PET.paused&&!hold&&performance.now()>=due)show((i+1)%S.length)},100)}
+{const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const NAMES={idle:'Idle',working:'Working',sleeping:'Sleeping',scream:'Scream',rip:'RIP'};
+let skin='none',mood='working';
+$('#bar').innerHTML=['working','idle','sleeping','scream','rip'].map(m=>`<button type="button" data-m="${m}" aria-pressed="${m=='working'}"><canvas data-pet="${m}" aria-hidden="true"></canvas>${NAMES[m]}</button>`).join('');
+PET.paint();$('#bar').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#s-hero').dataset.moodSet=b.dataset.m;$$('#bar button').forEach(x=>x.setAttribute('aria-pressed',x==b))};
+$('#skinrow').innerHTML=PET.SKINS.map((s,i)=>`<button type="button" class="pill" role="radio" aria-checked="${!i}" tabindex="${i?-1:0}" data-s="${s}">${s[0].toUpperCase()+s.slice(1)}</button>`).join('');
+const setSkin=b=>{skin=b.dataset.s;$$('#skinrow button').forEach(x=>{x.setAttribute('aria-checked',x==b);x.tabIndex=x==b?0:-1});$$('#bar canvas').forEach(c=>c.dataset.skin=skin);PET.paint();spin+=3.1416*2};
+$('#skinrow').onclick=e=>{const b=e.target.closest('button');b&&setSkin(b)};
+$('#skinrow').onkeydown=e=>{const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(!d)return;e.preventDefault();const a=$$('#skinrow button'),n=a[(a.indexOf(document.activeElement)+d+a.length)%a.length];n.focus();setSkin(n)};
+const WHY={rip:'the weekly limit is used up',scream:'the 5-hour limit is at 80% or more',working:'active in the last 90 seconds',sleeping:'minimized, or quiet for over 10 minutes',idle:'closed, or open but quiet'};
+const sim=()=>{const a=+$('#r5').value,w=+$('#rw').value,i=+$('#ri').value;$('#o5').value=a+'%';$('#ow').value=w+'%';$('#oi').value=i+' min';const m=PET.pick(a,w,i*60,$('#app').value);$('#s-sim').dataset.moodSet=m;$('#now').textContent=NAMES[m]+': '+WHY[m]+'.'};
+$('#f').oninput=sim;$('#f').onsubmit=e=>e.preventDefault();sim();
 
-  // skin picker: radiogroup with roving tabindex; swap the GIF only once the new one is decoded
-  var chips = Array.prototype.slice.call(document.querySelectorAll('#skin-chips [role="radio"]'));
-  var skinImg = document.getElementById('skin-img'), skinFile = document.getElementById('skin-file'), token = 0;
-  document.getElementById('skin-hint').hidden = false;
-  function srcOf(c) { return 'skins/' + c.getAttribute('data-skin') + '.gif'; }
-  function selectSkin(btn) {
-    chips.forEach(function (c) { c.setAttribute('aria-checked', c === btn); c.tabIndex = c === btn ? 0 : -1; });
-    var src = srcOf(btn), name = btn.getAttribute('data-skin'), t = ++token;
-    var alt = name === 'none' ? 'The five moods animated, with no skin' : 'The five moods animated, wearing the ' + btn.textContent.toLowerCase() + ' skin';
-    function apply() { skinImg.src = src; skinImg.alt = alt; skinFile.textContent = name + '.gif'; }
-    var pre = new Image(); pre.src = src;
-    (pre.decode ? pre.decode() : Promise.resolve()).catch(function () {}).then(function () {
-      if (t !== token) return;
-      if (reduce) return apply();
-      skinImg.classList.add('fading');
-      setTimeout(function () { if (t !== token) return; apply(); skinImg.classList.remove('fading'); }, 180);
-    });
-  }
-  chips.forEach(function (c, i) {
-    c.addEventListener('click', function () { if (c.getAttribute('aria-checked') !== 'true') selectSkin(c); });
-    c.addEventListener('keydown', function (ev) {
-      var n = chips.length, j = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: n - 1 }[ev.key];
-      if (j === undefined) return;
-      ev.preventDefault();
-      var next = chips[(j + n) % n];
-      next.focus(); if (next !== c) selectSkin(next);
-    });
-  });
-  window.addEventListener('load', function () {
-    function preload() { chips.forEach(function (c) { new Image().src = srcOf(c); }); }
-    window.requestIdleCallback ? requestIdleCallback(preload) : setTimeout(preload, 200);
-  });
-
-  function fallbackCopy(text) {
-    var ta = document.createElement('textarea');
-    ta.value = text; ta.setAttribute('readonly', '');
-    ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    var ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) {}
-    document.body.removeChild(ta);
-    return ok ? Promise.resolve() : Promise.reject();
-  }
-
-  document.addEventListener('click', function (ev) {
-    var btn = ev.target.closest('.copy');
-    if (!btn) return;
-    var target = btn.getAttribute('data-copy-target');
-    var text = target ? document.getElementById(target).textContent : btn.getAttribute('data-copy');
-    var p = navigator.clipboard && window.isSecureContext
-      ? navigator.clipboard.writeText(text).catch(function () { return fallbackCopy(text); })
-      : fallbackCopy(text);
-    var label = btn.querySelector('span');
-    p.then(function () { label.textContent = 'Copied'; btn.classList.add('ok'); },
-           function () { label.textContent = 'Press Ctrl+C'; })
-     .then(function () {
-       clearTimeout(btn._t);
-       btn._t = setTimeout(function () { label.textContent = 'Copy'; btn.classList.remove('ok'); }, 1800);
-     });
-  });
-})();
+/* ---- WebGL voxels: every sprite cell is a box on its own spring ---- */
+const cv=$('#gl'),gl=cv.getContext('webgl2',{alpha:true,antialias:true,stencil:true,premultipliedAlpha:true});
+var spin=0;
+if(!gl){$$('[data-stage]').forEach(s=>{const c=document.createElement('canvas');c.dataset.pet=s.dataset.moodSet;c.style.cssText='width:min(100%,60vh);display:block;margin:auto';s.append(c)});PET.paint();
+/* no WebGL: flat sprites follow the same controls */
+setInterval(()=>{const mid=e=>{const q=e.getBoundingClientRect();return q.height?Math.abs(q.top+q.height/2-innerHeight/2):1e9},near=a=>a.reduce((x,y)=>mid(y)<mid(x)?y:x);
+ $('#s-moods').dataset.moodSet=near($$('.step')).dataset.m;let ch=false;$$('[data-stage]').forEach(s=>{const c=s.firstElementChild,m=s.dataset.moodSet;if(c.dataset.pet!=m||c.dataset.skin!=skin){c.dataset.pet=m;c.dataset.skin=skin;ch=true}});
+ document.documentElement.dataset.mood=near($$('[data-stage]')).dataset.moodSet;if(ch)PET.paint()},150)}
+else{
+const N=720,D={body:[0,8],eyes:[4.1,.7],skin:[0,9],z:[2,1.5],ring:[4.2,.8],white:[4.7,.8],mouth:[4.3,1.2],hands:[5,2.4],desk:[6.500,11],keys:[9,2],notes:[8.500,3],monitor:[10,2],lamp:[8,2],bulb:[8,1.4],taps:[9,2],stone:[0,5],letters:[2.6,.5],mud:[1,15],flower:[5.500,1]};
+const ORDER={body:0,stone:0,desk:1,mud:1};
+function target(state,t,skin){const o=[];for(const p of PET.parts(state,t,skin).sort((a,b)=>(ORDER[a.n]??2)-(ORDER[b.n]??2))){let[z,d]=D[p.n];if(state=='rip'&&p.n=='skin')d=6;
+  for(const[x,y,c]of p.m.values())o.push([x-15.500,13.500-y,z,d,c])}return o}
+const P=new Float32Array(N*7),V=new Float32Array(N*7),T=new Float32Array(N*7),K=new Float32Array(N);
+for(let i=0;i<N;i++){K[i]=.75+Math.random()*.5;for(let j=0;j<3;j++)P[i*7+j]=(Math.random()-.5)*50}
+/* layout per voxel: x y z depth r g b ; size is depth>0 ? 1 : 0 */
+function aim(state,t,skin,burst){const a=target(state,t,skin);for(let i=0;i<N;i++){const k=i*7,v=a[i];
+  if(v){const c=v[4];T[k]=v[0];T[k+1]=v[1];T[k+2]=v[2];T[k+3]=v[3];T[k+4]=(c>>16)/255;T[k+5]=(c>>8&255)/255;T[k+6]=(c&255)/255}else{T[k+3]=0;T[k+1]=-9}
+  if(burst){const r=Math.random()*6.283,s=20+Math.random()*50*burst;V[k]+=Math.cos(r)*s;V[k+1]+=Math.sin(r)*s+14;V[k+2]+=(Math.random()-.5)*90*burst}}}
+const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o};
+const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,`#version 300 es
+layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec4 a;layout(location=3)in vec3 c;
+uniform vec4 box;uniform vec2 rot;uniform float shadow;out vec3 N,C;out vec2 U;
+void main(){float s=a.w<.12?0.:min(1.,a.w*3.);vec3 q=a.xyz+p*vec3(s,s,a.w);
+ if(shadow>.5){float h=q.y+11.5;q=vec3(q.x+h*.55,-11.52,q.z-h*.5);}
+ float cy=cos(rot.x),sy=sin(rot.x),cx=cos(rot.y),sx=sin(rot.y);
+ mat3 R=mat3(1,0,0, 0,cx,sx, 0,-sx,cx)*mat3(cy,0,-sy, 0,1,0, sy,0,cy);
+ vec3 w=R*q;N=n;C=c;U=abs(n.x)>.5?p.zy:abs(n.y)>.5?p.xz:p.xy;
+ float d=78.-w.z;vec2 e=w.xy*78./d/18.5;gl_Position=vec4((box.xy+e*box.zw)*d,(-w.z/90.)*d,d);}`));
+gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;in vec3 N,C;in vec2 U;uniform float shadow,dark;out vec4 o;
+void main(){if(shadow>.5){float a=dark>.5?.42:.2;o=vec4(vec3(.06,.03,.02)*a,a);return;}
+ float l=.80+.28*N.y+.13*N.z-.20*N.x;vec2 e=abs(U);float b=smoothstep(.44,.5,max(e.x,e.y));
+ vec3 c=C*l;c=mix(c,c*(N.y>.5?1.12:.88),b);o=vec4(c,1);}`));
+gl.linkProgram(pr);gl.useProgram(pr);const u=n=>gl.getUniformLocation(pr,n),ub=u('box'),ur=u('rot'),us=u('shadow'),ud=u('dark');
+const G=[];for(let ax=0;ax<3;ax++)for(const s of[-.5,.5]){const n=[0,0,0];n[ax]=s*2;for(const[q,r]of[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,-.5],[.5,.5],[-.5,.5]]){const v=[0,0,0];v[ax]=s;v[(ax+1)%3]=q;v[(ax+2)%3]=r;G.push(...v,...n)}}
+const buf=(d,m)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,m);return b};
+buf(new Float32Array(G),gl.STATIC_DRAW);[0,1].forEach(i=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12)});
+const ib=buf(P,gl.DYNAMIC_DRAW);[[2,4,0],[3,3,16]].forEach(([i,n,o])=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,28,o);gl.vertexAttribDivisor(i,1)});
+gl.enable(gl.DEPTH_TEST);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+const stages=$$('[data-stage]');let cur=null,bx=null,yaw=-.45,pitch=.2,mx=0,my=0,drag=null,last=0,key='',jump=0,jv=0;
+addEventListener('pointermove',e=>{mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1;if(drag){spin+=(e.clientX-drag.x)*.012;drag.x=e.clientX;drag.d+=Math.abs(e.movementX)}});
+stages.forEach(s=>s.onpointerdown=e=>{drag={x:e.clientX,d:0}});
+const up=e=>{if(drag&&drag.d<5&&e.type=='pointerup'&&!PET.paused){aim(mood,PET.tick(),skin,.9);jv=40}drag=null;if(e.type=='pointerup')spin=Math.round(spin/6.2832)*6.2832};addEventListener('pointerup',up);addEventListener('pointercancel',up);
+const steps=$$('.step');let ys=0;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.033,(now-last)/1000||.016);last=now;
+ const w=innerWidth,h=innerHeight,r=Math.min(2,devicePixelRatio||1);if(cv.width!=Math.round(w*r)||cv.height!=Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
+ /* scroll position picks the step, then the nearest stage picks the mood */
+ let bs=steps[0],bd=1e9;for(const s of steps){const q=s.getBoundingClientRect(),d=Math.abs(q.top+q.height/2-h*.55);if(d<bd){bd=d;bs=s}}$('#s-moods').dataset.moodSet=bs.dataset.m;
+ let best=null,bb=1e9,R;for(const s of stages){const q=s.getBoundingClientRect();if(!q.height)continue;const d=Math.abs(q.top+q.height/2-h/2);if(d<bb){bb=d;best=s;R=q}}
+ if(R.bottom<-300||R.top>h+300){if(bx)bx=null;return gl.clear(gl.COLOR_BUFFER_BIT)}
+ const m=best.dataset.moodSet;if(m!=mood){mood=m;document.documentElement.dataset.mood=m;aim(m,PET.tick(),skin,PET.paused?0:.7)}
+ const k=mood+PET.tick()+skin;if(k!=key){key=k;aim(mood,PET.tick(),skin,0)}
+ const sz=Math.min(R.width,R.height*1.05)/2*(best.id=='s-skins'?1.35:1),g=[(R.left+R.width/2)/w*2-1,1-(R.top+R.height*(best.id=='s-skins'?.44:.5))/h*2,sz/w*2,sz/h*2];
+ const f=PET.paused||!bx?1:1-Math.exp(-dt*(best==cur?16:6));if(!bx)bx=g.slice();bx=bx.map((v,i)=>v+(g[i]-v)*f);if(best!=cur&&Math.abs(bx[1]-g[1])+Math.abs(bx[0]-g[0])<.02)cur=best;
+ const still=PET.paused;
+ for(let i=0;i<N*7;i++){if(still){P[i]=T[i];V[i]=0;continue}const c=i%7,q=K[i/7|0];if(c>3){P[i]+=(T[i]-P[i])*Math.min(1,dt*9)}else{const S=c==3?120:150*q;V[i]+=((T[i]-P[i])*S-V[i]*(c==3?20:15))*dt;P[i]+=V[i]*dt;if(c==3&&P[i]<0)P[i]=0}}
+ if(!still){jv-=130*dt;jump+=jv*dt;if(jump<0){jump=0;jv=0}}else jump=0;
+ ys+=(spin-ys)*(still?1:Math.min(1,dt*7));const ty=(still?-.42:-.42+mx*.45+Math.sin(now/1700)*.07),tp=still?.2:.2+my*.14;yaw+=(ty-yaw)*Math.min(1,dt*6);pitch+=(tp-pitch)*Math.min(1,dt*6);
+ gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
+ gl.bindBuffer(gl.ARRAY_BUFFER,ib);gl.bufferSubData(gl.ARRAY_BUFFER,0,P);
+ gl.uniform4f(ub,bx[0],bx[1],bx[2],bx[3]);gl.uniform2f(ur,yaw+ys,pitch);gl.uniform1f(ud,mood=='sleeping'?1:0);
+ gl.uniform1f(us,1);gl.enable(gl.BLEND);gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);gl.depthMask(false);gl.drawArraysInstanced(gl.TRIANGLES,0,36,N);
+ gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.STENCIL_TEST);gl.uniform1f(us,0);gl.uniform4f(ub,bx[0],bx[1]+jump/18.5*bx[3],bx[2],bx[3]);gl.drawArraysInstanced(gl.TRIANGLES,0,36,N)}
+aim(mood,1,skin,0);requestAnimationFrame(loop)}
+}
 </script>
 <!-- Cloudflare Web Analytics (cookieless) --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "3137e7a4e420409d9c929f45914794df"}'></script><!-- End Cloudflare Web Analytics -->
-</body>
-</html>
+</body></html>
